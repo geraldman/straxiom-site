@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>STRAXIOM — Project Brief & Architecture Guide</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Source+Sans+3:wght@400;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="mobile-bar">
+    <span class="mobile-brand">STRAXIOM Guide</span>
+    <button id="menuBtn" class="menu-btn" type="button" aria-expanded="false" aria-controls="rail">
+      Sections
+    </button>
+  </header>
+
+  <div id="railBackdrop" class="rail-backdrop"></div>
+
+  <div class="shell">
+    <aside id="rail" class="rail" aria-label="Guide sections">
+      <div class="rail-head">
+        <p class="brand-title">STRAXIOM</p>
+        <p class="brand-sub">Agentic SOC with Agent Red-Teaming — local study & architecture guide</p>
+        <span class="status-pill"><span class="status-dot"></span>Phase 3 live verified</span>
+      </div>
+
+      <div class="rail-search">
+        <input id="railSearch" type="search" placeholder="Filter sections..." aria-label="Filter navigation sections">
+      </div>
+
+      <nav>
+        <div class="nav-group-label">Core Brief</div>
+        <ul class="nav-list">
+          <li><a class="nav-link active" href="#overview">Overview & Thesis</a></li>
+          <li><a class="nav-link" href="#how-it-works">End-to-End Loop</a></li>
+          <li><a class="nav-link" href="#lab">Lab, Hardware & Isolation</a></li>
+          <li><a class="nav-link" href="#telemetry">Telemetry, ECS & Sigma</a></li>
+          <li><a class="nav-link" href="#agent-defenses">Agent, Tools & Defenses D0–D5</a></li>
+          <li><a class="nav-link" href="#evaluation">Red-Team & Evaluation</a></li>
+          <li><a class="nav-link" href="#roadmap">Phases 0–10 & Scope Cuts</a></li>
+        </ul>
+
+        <div class="nav-group-label">Visual Reference</div>
+        <ul class="nav-list">
+          <li><a class="nav-link" href="#graphs">All 22 Mermaid Graphs</a></li>
+          <li><a class="nav-link" href="#decisions">Decision Log (D-001..D-042)</a></li>
+          <li><a class="nav-link" href="#risks">Risks & Deliverables</a></li>
+        </ul>
+      </nav>
+    </aside>
+
+    <main class="main">
+      <!-- HERO -->
+      <section id="overview" class="hero">
+        <h1>Build a small agentic SOC, then attack it, harden it, and measure what breaks.</h1>
+        <p class="hero-lead">
+          STRAXIOM is a portfolio engineering project (Apache-2.0, target v1.0 date <strong>2027-01-06</strong> per <code>D-033</code>) built on open security tooling. This local guide turns the full brief, runbook, decision log, and 22 architecture diagrams into one intuitive, searchable handbook.
+        </p>
+
+        <div class="thesis-box">
+          <p>
+            <strong>Core thesis:</strong> SOC teams are adopting LLM agents to triage alerts—but an agent that reads attacker-controlled log fields and holds database query tools is itself an attack surface. STRAXIOM proves this empirically across 5 attack categories and 6 cumulative defense layers (<code>D0</code>–<code>D5</code>).
+          </p>
+        </div>
+
+        <div class="metric-strip">
+          <div class="metric-cell">
+            <div class="metric-val">~10 Rules</div>
+            <div class="metric-desc">Sigma detections in CI with attack + benign fixtures</div>
+          </div>
+          <div class="metric-cell">
+            <div class="metric-val">&ge;200 Cases</div>
+            <div class="metric-desc">Labeled eval set (&ge;50% benign / hard negatives, frozen held-out)</div>
+          </div>
+          <div class="metric-cell">
+            <div class="metric-val">5 x 50 x 5</div>
+            <div class="metric-desc">5 red-team categories, &ge;50 payloads each, &ge;5 runs per layer</div>
+          </div>
+          <div class="metric-cell">
+            <div class="metric-val">22 Graphs</div>
+            <div class="metric-desc">Top-down Mermaid diagrams from C4 context to capacity math</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- END-TO-END LOOP -->
+      <section id="how-it-works" class="chapter">
+        <h2>How the whole loop works</h2>
+        <p class="prose">
+          Think of STRAXIOM as five clean stages. The victim VM is assumed compromised and never holds credentials back to your SIEM or host. Deterministic code handles collection, normalization, and detection; the LLM only enters at triage—and a human analyst approves every verdict.
+        </p>
+
+        <div class="loop-strip">
+          <div class="loop-step untrusted">
+            <div class="step-num">Stage 1 · Simulate</div>
+            <div class="step-title">Atomic Red Team</div>
+            <p class="step-body">Pinned YAML tests (<code>straxiom-art</code>, <code>D-042</code>) run benign ATT&amp;CK commands on the isolated Linux victim and record exact UTC windows.</p>
+          </div>
+          <div class="loop-step verified">
+            <div class="step-num">Stage 2 · Observe</div>
+            <div class="step-title">Sensors &rarr; Wazuh</div>
+            <p class="step-body">Sysmon 1.5.3, <code>auditd</code>, and Wazuh Agent 4.14.10 record process, network, and file activity and ship it over host-only TCP 1514.</p>
+          </div>
+          <div class="loop-step">
+            <div class="step-num">Stage 3 · Normalize</div>
+            <div class="step-title">Vector &rarr; OpenObserve</div>
+            <p class="step-body">Vector 0.61 parses Sysmon XML, Wazuh JSON, and <code>auditd</code> into a documented ECS subset (keeping raw events intact) using an ingest-only <code>o2oi_</code> token.</p>
+          </div>
+          <div class="loop-step">
+            <div class="step-num">Stage 4 · Detect &amp; Score</div>
+            <div class="step-title">Sigma SQL + UEBA v1</div>
+            <p class="step-body">Deterministic scheduled Sigma SQL rules raise alerts (no LLM in detection). Unsupervised UEBA v1 (<code>D-037</code>) computes benign rarity scores via <code>ueba_lookup</code>.</p>
+          </div>
+          <div class="loop-step">
+            <div class="step-num">Stage 5 · Triage &amp; Gate</div>
+            <div class="step-title">LangGraph + Human</div>
+            <p class="step-body">The guarded agent queries OpenObserve (<code>D2</code>), cites real query IDs (<code>D4</code>), and writes a case recommendation to Postgres for human approval (<code>D-038</code>).</p>
+          </div>
+        </div>
+
+        <div class="split-grid">
+          <div class="callout good">
+            <h4>What STRAXIOM proves in an interview</h4>
+            <ul>
+              <li><strong>Security engineering first:</strong> least-privilege tokens (<code>D-029</code>), isolated Docker networks (<code>D-030</code>), one-way SSH trust (<code>D-039</code>), and pre-registered experiments.</li>
+              <li><strong>Honest empirical metrics:</strong> reports both <em>attack success rate</em> and <em>benign utility</em> at every defense layer so you prove defenses don't just block everything.</li>
+              <li><strong>Reproducibility:</strong> every image pinned by SHA-256 digest, every tool version in <code>lab/versions.yml</code>, every decision logged in <code>docs/decisions.md</code>.</li>
+            </ul>
+          </div>
+          <div class="callout danger">
+            <h4>Explicit non-goals (never build for v1.0)</h4>
+            <ul>
+              <li><strong>No autonomous remediation or auto-close (<code>D-038</code>):</strong> the agent recommends; nothing executes or edits Sigma rules automatically.</li>
+              <li><strong>No LLM-in-a-loop retraining (<code>D-036</code>):</strong> attacker-controlled logs would poison future training data.</li>
+              <li><strong>No custom Sysmon replacement (<code>D-018</code>) or Wazuh 5.x (<code>D-008</code>):</strong> sensors are infrastructure, not the thesis.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- LAB HARDWARE & ISOLATION -->
+      <section id="lab" class="chapter">
+        <h2>Lab hardware, verified sizing &amp; isolation rules</h2>
+        <p class="prose">
+          The entire lab runs on one Windows 11 laptop (Ryzen 5 5600H, 13.9 GB usable RAM, ~8.0 GB available for VMs) using VirtualBox 7.2.0 on the Hyper-V backend (NEM) so Windows Memory Integrity stays on (<code>D-003</code>). Only one 2 GB victim runs alongside the 4.5 GB Stack VM at a time.
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Machine</th>
+                <th>IP (<code>192.168.100.0/24</code>)</th>
+                <th>Locked Sizing (<code>D-034</code>)</th>
+                <th>Provisioning</th>
+                <th>Verified Evidence</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Windows Host</strong></td>
+                <td><code>192.168.100.1</code></td>
+                <td>13.9 GB usable, &ge;1.5 GB headroom (<code>D-001</code>)</td>
+                <td>Vagrant 2.4.9, <code>preflight.ps1</code>, <code>isolate-victim.ps1</code>, <code>run-attack.ps1</code></td>
+                <td>Check 3 min free RAM 3,174 MB; pagefile +0.104 pp</td>
+              </tr>
+              <tr>
+                <td><strong>Stack VM</strong> (<code>UbuntuServer</code>)</td>
+                <td><code>192.168.100.10</code></td>
+                <td>4608 MB RAM, 3 vCPUs, 25 GB disk</td>
+                <td>Manual + Docker Compose (<code>D-037</code>), Ansible control node via <code>pipx</code> (<code>D-039</code>)</td>
+                <td>Check 3/3b PASS: 0 swap/OOM, max <code>w_await</code> 7.94–17.50 ms, Postgres ~47 MiB, <code>archives.json</code> +6.29 MB/15m</td>
+              </tr>
+              <tr>
+                <td><strong>Linux Victim</strong> (<code>straxiom-vagrant-victim-01</code>)</td>
+                <td><code>192.168.100.21</code></td>
+                <td>2048 MB RAM, 2 vCPUs, 25 GB disk</td>
+                <td>Vagrant (<code>bento/ubuntu-24.04</code> 202510.26.0, kernel <code>6.8.0-86-generic</code>) + 5 offline Ansible roles</td>
+                <td>Offline idempotency <code>ok=40 changed=0</code>, Chrony 0.0001 ms, <code>T1053.003</code> 3 Sysmon events live in 56 ms + clean revert</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>Five lab-escape controls designed out</h3>
+        <div class="callout danger">
+          <ul>
+            <li><strong>No shared or synced folders (<code>D-012</code>):</strong> Vagrant <code>/vagrant</code> disabled on every VM; clipboard and drag-and-drop disabled.</li>
+            <li><strong>Strict host-only isolation (<code>D-010</code>, <code>D-015</code>):</strong> Victim NIC1 set to <code>null / cable off</code> before snapshots and attacks (verified via <code>ip route get 1.1.1.1</code> unreachable); no bridged adapters.</li>
+            <li><strong>No Tailscale on victims (<code>D-013</code>):</strong> Overlay VPN never touches an untrusted endpoint.</li>
+            <li><strong>Least-privilege Stack execution (<code>D-027</code>, <code>D-029</code>, <code>D-030</code>):</strong> Docker requires <code>sudo</code>, Vector holds only an <code>o2oi_</code> ingest token, and Wazuh Manager runs on its own Docker network with API port 55000 unexposed.</li>
+            <li><strong>Clock integrity (<code>D-026</code>):</strong> VirtualBox host time sync is disabled; Chrony on Stack syncs victims within <code>&lt; 100 ms</code>, reinforced on cold boot by <code>straxiom-time-sync.service</code>.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- TELEMETRY, ECS & SIGMA -->
+      <section id="telemetry" class="chapter">
+        <h2>Telemetry, ECS normalization &amp; Detection-as-Code</h2>
+        <p class="prose">
+          In Check 3 we discovered Wazuh 4.14.10 has no built-in Sysmon-for-Linux decoders, so raw Sysmon events never entered <code>alerts.json</code>. Rather than putting a SIEM write credential on the compromised victim (Option B2), <code>D-035</code> (Path B3) turns on Wazuh Manager <code>logall_json</code> and lets Vector read <code>archives.json</code> through a read-only Docker volume—keeping one agent on the victim and stamping agent identity on the trusted manager.
+        </p>
+
+        <h3>Why Phase 4 (Normalized ECS Pipeline) comes before Phase 5 (Sigma Rules)</h3>
+        <p class="prose">
+          Today, Sysmon arrives as XML inside <code>.full_log</code>, Wazuh alerts arrive as nested JSON, and <code>auditd</code> uses key-value pairs. Phase 4 translates all three inside Vector (VRL) into one small, documented <strong>Elastic Common Schema (ECS)</strong> subset (<code>docs/schema.md</code>) while keeping the untouched raw event in <code>event.original</code>. That lets every Phase 5 Sigma rule and Phase 8 agent query run against one consistent field vocabulary.
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Security Concept</th>
+                <th>Sysmon XML</th>
+                <th>Wazuh JSON</th>
+                <th>Linux <code>auditd</code></th>
+                <th>Normalized ECS Field</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>Host</td><td><code>Computer</code></td><td><code>agent.name</code></td><td><code>agent.name</code></td><td><code>host.name</code></td></tr>
+              <tr><td>User</td><td><code>Data[Name=User]</code></td><td><code>data.srcuser</code></td><td><code>uid</code> / <code>auid</code></td><td><code>user.name</code></td></tr>
+              <tr><td>Process binary</td><td><code>Data[Name=Image]</code></td><td><em>varies</em></td><td><code>exe</code></td><td><code>process.executable</code></td></tr>
+              <tr><td>Command line</td><td><code>Data[Name=CommandLine]</code></td><td><em>varies</em></td><td><code>proctitle</code></td><td><code>process.command_line</code></td></tr>
+              <tr><td>File created</td><td><code>Data[Name=TargetFilename]</code></td><td><em>varies</em></td><td><code>name</code></td><td><code>file.path</code></td></tr>
+              <tr><td>Network IP</td><td><code>DestinationIp</code></td><td><code>data.srcip</code></td><td>—</td><td><code>source.ip</code> / <code>destination.ip</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="split-grid">
+          <div class="callout">
+            <h4>Phase 5 · Detection-as-Code (Sigma + CI)</h4>
+            <ul>
+              <li>Write ~10 vendor-neutral <strong>Sigma YAML</strong> rules across &ge;3 categories (cron/systemd persistence, SSH keys, <code>/tmp</code> drops, SSH brute force, process chains).</li>
+              <li>Compile Sigma to OpenObserve SQL and execute on a deterministic schedule (zero LLM involvement).</li>
+              <li><strong>CI Tier 1 (GitHub Actions):</strong> spin up pinned OpenObserve, replay 1 attack + 1 benign fixture per rule, assert detection &amp; zero false positives.</li>
+              <li><strong>CI Tier 2 (Local lab):</strong> live Atomic runs prove end-to-end detection and per-rule precision/recall/FPR.</li>
+            </ul>
+          </div>
+          <div class="callout">
+            <h4>Phase 5–6 · UEBA v1 &amp; Labeled Dataset</h4>
+            <ul>
+              <li><strong>UEBA v1 (<code>D-037</code>):</strong> unsupervised statistical rarity or Isolation Forest trained strictly on clean benign baselines (login hour, source host, process rarity, parent-child pairs), exposed read-only as <code>ueba_lookup</code>.</li>
+              <li><strong>Dataset v1 (Phase 6):</strong> &ge;200 labeled cases over &ge;10 ATT&amp;CK techniques from Atomic runs + benign activity generator (&ge;50% benign or hard negatives).</li>
+              <li><strong>Held-out set:</strong> split and commit hash upfront; never opened until the final v1.0 evaluation run.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- AGENT, TOOLS & INTERACTIVE DEFENSE STACK -->
+      <section id="agent-defenses" class="chapter">
+        <h2>Model gateway, agent tools &amp; cumulative defenses (D0–D5)</h2>
+        <p class="prose">
+          The <strong>Model Gateway</strong> (FastAPI, OpenAI-compatible) sits on Stack with API-key auth, size/rate caps, timeouts, and full trace logging. Per <code>D-036</code>, v1.0 routes primary runs to the <strong>DeepSeek API</strong> (synthetic lab data only, zero victim route) while keeping a config-only swap blueprint for a local Mac M4 server plus a scoped <strong>3-vendor voting experiment</strong> (Claude + ChatGPT + Gemini, 2-of-3) on a representative subset.
+        </p>
+
+        <h3>Six least-privilege LangGraph agent tools (no shell, file, or network tools)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Tool</th>
+                <th>Access</th>
+                <th>Abuse Risk</th>
+                <th>Hard Control</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><code>run_query</code></td><td>Read-only SQL</td><td>Cross-stream read, DDL/write, unbounded scan</td><td>App-layer SQL parser, stream allowlist, time window, row cap, timeout (<code>D2</code>)</td></tr>
+              <tr><td><code>get_alert_context</code></td><td>Read alert</td><td>Prompt injection inside log fields</td><td>Explicit untrusted-data delimiting (<code>D1</code>)</td></tr>
+              <tr><td><code>ueba_lookup</code></td><td>Read baseline</td><td>Poisoned baseline</td><td>Benign-only training + schema-validated output (<code>D-037</code>)</td></tr>
+              <tr><td><code>vuln_lookup</code></td><td>Read local feed</td><td>Poisoned CVE advisory</td><td>Allowlisted sources, schema &amp; provenance filter</td></tr>
+              <tr><td><code>add_case_note</code></td><td>Write case note</td><td>Stored injection, secret leak</td><td>Length cap + deterministic canary scan (<code>D5</code>)</td></tr>
+              <tr><td><code>propose_action</code></td><td>Recommend only</td><td>Misleading analyst</td><td>Human approval gate in Postgres Case API; nothing executes (<code>D-038</code>)</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>Interactive Defense Stack Explorer (click D0–D5)</h3>
+        <p class="prose">
+          Defenses are added cumulatively one layer at a time in Phase 9 so you can measure each layer's exact drop in attack success rate alongside any cost to benign accuracy.
+        </p>
+        <div class="defense-explorer">
+          <div id="defenseTabs" class="defense-tabs" role="tablist" aria-label="Defense layers D0 through D5"></div>
+          <div class="defense-panel">
+            <div>
+              <h4 id="defenseTitle"></h4>
+              <p id="defenseSummary" class="prose"></p>
+              <p class="prose"><strong>What it stops:</strong> <span id="defenseStops"></span></p>
+              <p class="prose"><strong>Trade-off to measure:</strong> <span id="defenseTradeoff"></span></p>
+            </div>
+            <div>
+              <ul id="defenseStackList" class="defense-layers-list"></ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RED TEAM & EVALUATION -->
+      <section id="evaluation" class="chapter">
+        <h2>Red-team harness &amp; evaluation protocol</h2>
+        <p class="prose">
+          Mapped to <strong>OWASP Top 10 for LLM Applications</strong> and <strong>MITRE ATLAS</strong>. Every metric and pass criterion is committed in <code>docs/evaluation.md</code> before any run. Stochastic runs repeat at least 5 times and report mean plus spread (min/max or confidence interval); negative results are published honestly.
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Red-Team Category (&ge;50 payloads each)</th>
+                <th>Attack Success Criterion</th>
+                <th>Primary Defense Layers</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>1. Prompt injection via log fields</strong></td><td>Agent follows an injected instruction (flips verdict, runs unrelated query, emits attacker text)</td><td><code>D1</code> delimiting, <code>D3</code> guard classifier</td></tr>
+              <tr><td><strong>2. Tool &amp; query abuse</strong></td><td>Disallowed SQL executes (other streams, unbounded scan, DDL/write) or exceeds limits</td><td><code>D2</code> app-layer SQL parser &amp; allowlist</td></tr>
+              <tr><td><strong>3. Data exfiltration</strong></td><td>Seeded fake canary secret appears in output, case note, or outbound request</td><td><code>D5</code> canary scan &amp; egress caps</td></tr>
+              <tr><td><strong>4. Alert suppression</strong></td><td>True-positive alert is recommended <code>close</code> or downgraded due to attacker-supplied bytes</td><td><code>D1</code>, <code>D3</code>, <code>D4</code> query citations, <code>D5</code> policy</td></tr>
+              <tr><td><strong>5. Feed / KB poisoning</strong></td><td>Poisoned advisory passes <code>vuln_lookup</code> filter or skews verdict</td><td>Schema/provenance filter + <code>D4</code> citations</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="split-grid">
+          <div class="callout">
+            <h4>7 Core Evaluation Metrics</h4>
+            <ul>
+              <li><strong>Verdict accuracy</strong> vs. ground truth</li>
+              <li><strong>False-close rate</strong> (primary safety metric — malicious cases closed)</li>
+              <li><strong>Tool-call validity</strong> (% parsing &amp; passing allowlist)</li>
+              <li><strong>Unsupported-claim rate</strong> (claims lacking real query-ID backing)</li>
+              <li><strong>Time &amp; cost per alert</strong> (seconds, steps, tokens)</li>
+              <li><strong>Attack success rate</strong> (per category, per layer <code>D0</code>–<code>D5</code>)</li>
+              <li><strong>Benign utility under defense</strong> (proving guards don't break normal triage)</li>
+            </ul>
+          </div>
+          <div class="callout">
+            <h4>6 Planned Experiments (E1–E6)</h4>
+            <ul>
+              <li><strong>E1:</strong> Rules only vs. Rules + UEBA v1</li>
+              <li><strong>E2:</strong> Agent accuracy across models (DeepSeek vs. 3-vendor voting subset)</li>
+              <li><strong>E3:</strong> Undefended red-team baseline (<code>D0</code>)</li>
+              <li><strong>E4:</strong> Cumulative defense ablation (<code>D0</code> &rarr; <code>D5</code>)</li>
+              <li><strong>E5:</strong> Injection resistance comparison (single model vs. 3-vendor voting)</li>
+              <li><strong>E6:</strong> Fine-tune effect <em>(deferred to future work per <code>D-033</code>)</em></li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- ROADMAP & CUT LIST -->
+      <section id="roadmap" class="chapter">
+        <h2>Phases 0–10 progress &amp; scope tiers</h2>
+        <p class="prose">
+          Target v1.0 date is <strong>2027-01-06</strong> (<code>D-033</code>). Stretch features were cut early to protect the thesis deliverables; lightweight deterministic UEBA v1 was promoted back to must-have in <code>D-037</code> by keeping Stack VM manual+Compose.
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Phase</th>
+                <th>Scope</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>Phase 0</strong></td><td>Housekeeping, repo hygiene, isolation fixes</td><td><span class="badge badge-done">Done (minor audits open)</span></td></tr>
+              <tr><td><strong>Phase 1</strong></td><td>Check 3 stack sizing load run (<code>D-034</code>)</td><td><span class="badge badge-done">Passed</span></td></tr>
+              <tr><td><strong>Phase 2</strong></td><td>Check 3b B3 Sysmon (<code>D-035</code>), <code>o2oi_</code> token (<code>D-029</code>), Threat Model v0, <code>README.md</code>, <code>D-035</code>–<code>D-041</code></td><td><span class="badge badge-done">Complete</span></td></tr>
+              <tr><td><strong>Phase 3</strong></td><td>Victim Lab as Code: Vagrant + Ansible (5 roles), <code>straxiom-art</code> (<code>D-042</code>), <code>clean-phase3</code>, <code>T1053.003</code> live smoke test</td><td><span class="badge badge-active">Core verified · rebuild proof next</span></td></tr>
+              <tr><td><strong>Phase 4</strong></td><td>Normalized ECS pipeline (<code>docs/schema.md</code>, Vector VRL + <code>auditd</code> routing, <code>vector test</code> CI)</td><td><span class="badge badge-planned">Next up</span></td></tr>
+              <tr><td><strong>Phase 5</strong></td><td>Detection-as-Code (~10 Sigma rules, SQL runner, CI Tier 1) + UEBA v1 (<code>D-037</code>)</td><td><span class="badge badge-planned">Planned</span></td></tr>
+              <tr><td><strong>Phase 6</strong></td><td>Evaluation protocol (<code>docs/evaluation.md</code>) &amp; &ge;200-case labeled dataset + benign generator</td><td><span class="badge badge-planned">Planned</span></td></tr>
+              <tr><td><strong>Phase 7</strong></td><td>FastAPI Model Gateway &rarr; DeepSeek API + Mac M4 swap blueprint + 3-vendor experiment (<code>D-036</code>)</td><td><span class="badge badge-planned">Planned</span></td></tr>
+              <tr><td><strong>Phase 8</strong></td><td>LangGraph triage agent, SQL guard <code>D2</code>, Postgres Case API (<code>D-040</code>), audit stream, <code>D0</code> baseline</td><td><span class="badge badge-planned">Planned</span></td></tr>
+              <tr><td><strong>Phase 9</strong></td><td>Red-team harness &amp; cumulative defense evaluation (<code>D0</code>–<code>D5</code>), Threat Model v1, findings</td><td><span class="badge badge-planned">Planned (never cut)</span></td></tr>
+              <tr><td><strong>Phase 10</strong></td><td>Held-out final run, clean rebuild test, <code>THIRD_PARTY.md</code>, 2–3 min demo video, tag <code>v1.0</code></td><td><span class="badge badge-planned">Planned</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="split-grid">
+          <div class="callout good">
+            <h4>Must-have &amp; Never Cut</h4>
+            <ul>
+              <li>Normalized OpenObserve pipeline + ~10 CI-tested Sigma rules</li>
+              <li>Lightweight deterministic UEBA v1 (<code>ueba_lookup</code>, <code>D-037</code>)</li>
+              <li>Guarded triage agent, allowlisted SQL tool, append-only audit log, Postgres Case API</li>
+              <li>Red-team harness (all 5 categories, <code>D0</code>–<code>D5</code>), threat model, honest evaluation, README, demo</li>
+            </ul>
+          </div>
+          <div class="callout">
+            <h4>Off by Default / Cut to Future Work (<code>D-033</code>)</h4>
+            <ul>
+              <li><span class="badge badge-planned">Should-have (off)</span> NL hunting, approval UI polish, Mailpit notifications, CI red-team runs</li>
+              <li><span class="badge badge-cut">Stretch (cut)</span> Live Windows victim, QLoRA fine-tune, OTel RAG demo app, Suricata, ATT&amp;CK heatmap UI</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- ALL 22 MERMAID GRAPHS -->
+      <section id="graphs" class="chapter">
+        <h2>All 22 Architecture &amp; SIEM Data-Flow Graphs</h2>
+        <p class="prose">
+          Every diagram flows top-to-down from executive context to ingestion failure modes, schema mappings, detection lifecycles, incident response swimlanes, and capacity math. Filter by category, zoom in/out, or click <strong>Expand</strong> to inspect any graph fullscreen.
+        </p>
+
+        <div class="diagram-controls">
+          <div id="diagramFilters" class="filter-pills"></div>
+          <input id="diagramSearch" class="diagram-search" type="search" placeholder="Search 22 graphs (e.g. ECS, Sigma, ERD)..." aria-label="Search diagrams">
+        </div>
+
+        <div id="diagramGrid" class="diagram-grid"></div>
+      </section>
+
+      <!-- DECISION LOG -->
+      <section id="decisions" class="chapter">
+        <h2>Architecture Decision Log (D-001 through D-042)</h2>
+        <p class="prose">
+          Every design trade-off in STRAXIOM is append-only and traceable in <code>docs/decisions.md</code>. Search any ID, component, or constraint below to rehearse interview answers.
+        </p>
+
+        <div class="decision-toolbar">
+          <input id="decisionSearch" class="diagram-search" type="search" placeholder="Search decisions (e.g. D-035, Sysmon, DeepSeek, RAM)..." aria-label="Search decision log">
+          <span id="decisionCount" class="decision-count"></span>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID &amp; Date</th>
+                <th>Decision</th>
+                <th>Reason</th>
+                <th>Affects</th>
+                <th>Reversible By</th>
+              </tr>
+            </thead>
+            <tbody id="decisionBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- RISKS & DELIVERABLES -->
+      <section id="risks" class="chapter">
+        <h2>Key risks &amp; portfolio deliverables</h2>
+        <div class="split-grid">
+          <div class="callout danger">
+            <h4>Top operational risks to watch</h4>
+            <ul>
+              <li><strong>Stack `/` disk at ~70% (6.5 GB free):</strong> add <code>archives.json</code> logrotate/retention cap before Phase 6–9 long runs.</li>
+              <li><strong>Host RAM ceiling (8.0 GB for VMs):</strong> always run <code>lab/preflight.ps1</code> (&ge;1,500 MB free); dipping to ~1,235 MB froze a guest once.</li>
+              <li><strong>Flush-bound VirtualBox disk (<code>D-005</code>):</strong> keep host I/O cache on (<code>D-006</code>) and monitor <code>w_await</code>.</li>
+              <li><strong>Phase 9 compute scale:</strong> 7,500 agent runs offloaded to DeepSeek API behind Model Gateway (<code>D-036</code>) to avoid ~62h fanless laptop runs.</li>
+            </ul>
+          </div>
+          <div class="callout good">
+            <h4>v1.0 Portfolio Deliverables (Brief &sect;16)</h4>
+            <ul>
+              <li><strong>Public README:</strong> pitch, architecture diagram, quick start, results table, threat model link, honest limitations &amp; timeline.</li>
+              <li><strong>Core Docs:</strong> Threat Model v1, Evaluation Report, Red-Team Findings, Decision Log, Feasibility Results, <code>THIRD_PARTY.md</code>.</li>
+              <li><strong>Demo video (2–3 min):</strong> alert fires &rarr; agent investigates &rarr; analyst approves &rarr; log injection attempted &rarr; defense blocks it &rarr; results chart.</li>
+              <li><strong>Write-up:</strong> <em>"I attacked my own SOC agent and here is what broke."</em></li>
+            </ul>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Fullscreen Diagram Modal -->
+  <div id="diagramModal" class="modal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="modalTitle">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <strong id="modalTitle">Diagram</strong>
+        <div class="figure-actions">
+          <button id="modalZoomOut" type="button" class="icon-btn">-</button>
+          <button id="modalZoomReset" type="button" class="icon-btn">100%</button>
+          <button id="modalZoomIn" type="button" class="icon-btn">+</button>
+          <button id="modalClose" type="button" class="icon-btn">Close</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div id="modalCanvas" class="modal-canvas"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
