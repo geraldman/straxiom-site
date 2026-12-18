@@ -14,7 +14,7 @@ window.STRAXIOM_DIAGRAMS = [
     "section": "Big-Picture Diagrams",
     "title": "Logical Architecture Diagram",
     "description": "Shows every functional layer from endpoint collection to human-gated case management.",
-    "code": "flowchart TD\n    L1[\"1. Collection [BUILT] - Sysmon for Linux 1.5.3, auditd, journald, Wazuh Agent 4.14.10\"]\n    L2[\"2. Transport & Isolation [BUILT] - Host-only 192.168.100.0/24 -> Wazuh Manager 4.14.10 (D-030, D-035)\"]\n    L3[\"3. Parsing & Normalization [BUILT -> PLANNED Ph4] - Vector 0.61 VRL: XML/JSON/auditd -> ECS subset + raw field\"]\n    L4[\"4. Storage & Indexing [BUILT] - OpenObserve v1.1.2 (wazuh_alerts, sysmon_raw, normalized, alerts, audit)\"]\n    L5[\"5. Deterministic Detection & Baseline [PLANNED Ph5-6] - Sigma -> OpenObserve SQL Runner + UEBA v1 (ueba_lookup, D-037)\"]\n    L6[\"6. Agentic Triage & Guardrails [PLANNED Ph7-9] - LangGraph Agent + FastAPI Model Gateway + Defenses D1-D5\"]\n    L7[\"7. Alerting, Case Mgmt & Human Gate [PLANNED Ph8] - FastAPI Case API + Postgres 17.11 + Analyst Approve/Reject (D-038)\"]\n\n    L1 --> L2 --> L3 --> L4 --> L5 --> L6 --> L7"
+    "code": "flowchart TD\n    L1[\"1. Collection [BUILT] - Sysmon for Linux 1.5.3, auditd, journald, Wazuh Agent 4.14.10\"]\n    L2[\"2. Transport & Isolation [BUILT] - Host-only 192.168.100.0/24 -> Wazuh Manager 4.14.10 (D-030, D-035)\"]\n    L3[\"3. Parsing & Normalization [BUILT] - Vector 0.61 VRL: XML/JSON/auditd -> ECS subset + event.original (7/7 tests)\"]\n    L4[\"4. Storage & Indexing [BUILT] - OpenObserve v1.1.2 (ecs_events, wazuh_alerts, sysmon_raw, alerts, audit)\"]\n    L5[\"5. Deterministic Detection & Baseline [BUILT] - Custom pySigma 2.4.0 SQL Runner (10/10 PASS, D-044) + UEBA v1 (ueba_lookup, D-037)\"]\n    L6[\"6. Agentic Triage & Guardrails [PLANNED Ph7-9] - LangGraph Agent + FastAPI Model Gateway + Defenses D1-D5\"]\n    L7[\"7. Alerting, Case Mgmt & Human Gate [PLANNED Ph8] - FastAPI Case API + Postgres 17.11 + Analyst Approve/Reject (D-038)\"]\n\n    L1 --> L2 --> L3 --> L4 --> L5 --> L6 --> L7"
   },
   {
     "id": "1.3",
@@ -513,5 +513,21 @@ window.STRAXIOM_DECISIONS = [
     "reason": "Avoids pwsh/.NET RAM and disk overhead on the 2 GB Linux victim, avoids pulling ~275 MB of Windows binaries, obeys Ubuntu 24.04 PEP 668 via apt python3-yaml, runs 100% offline after NAT isolation, and emits structured UTC ground-truth JSON directly for labeled dataset generation.",
     "affects": "5, 6.4, 7, lab/versions.yml",
     "reversible": "Installing pwsh + Invoke-AtomicRedTeam in lab/ansible/roles/atomic_red_team if a required Linux test depends on PowerShell-only features"
+  },
+  {
+    "id": "D-043",
+    "date": "2026-12-14",
+    "decision": "Refine STRAXIOM's core thesis to connect the operational L1-to-L2 triage problem directly to the adversarial agent thesis: static rules miss novel attacks while UEBA floods L2 with unusual benign alerts, so SOCs place an LLM triage agent in front of L2 to resolve context; because that agent reads attacker-controlled logs and holds query tools, STRAXIOM builds the Sigma + UEBA + LLM triage pipeline, red-teams it across five attack categories, and proves how layered deterministic defenses (D0-D5) cut attack success without breaking benign triage utility. Options considered: combined thesis (chosen); keep generic thesis wording unchanged; full pivot away from red-teaming to pure novel-attack detection and L2 workload study (rejected: breaks never-cut scope and cannot be proved honestly on a single-victim synthetic lab).",
+    "reason": "Explicitly motivates why the LLM triage layer exists alongside Sigma + UEBA (D-037), aligns with industry L1 triage architectures (Charlotte AI, Purple AI, Splunk ES Triage Agent), and ties Phase 6 hard-negative benign utility directly into the Phase 9 D0-D5 security-vs-utility trade-off table without weakening the red-team core.",
+    "affects": "1, 2, docs/scope.md, README.md, docs/threat-model.md",
+    "reversible": "Editing thesis framing if evaluation scope changes"
+  },
+  {
+    "id": "D-044",
+    "date": "2026-12-14",
+    "decision": "Reject `pysigma-backend-openobserve` and implement a minimal, unit-tested custom OpenObserve DataFusion SQL backend (`detections/converter.py`) built on pinned `pySigma` (`2.4.0`, `LGPL-2.1-only`) with a `straxiom_ecs_pipeline` `ProcessingPipeline`, targeting `ecs_events` with `ILIKE ... ESCAPE '\\'` (case-insensitive default), `LIKE ... ESCAPE '\\'` (`|cased`), `IS NULL`, quote-escaped `regexp_like`, and Sigma v2 `correlation` (`event_count` / `value_count`) compilation to `GROUP BY ... HAVING COUNT(*) >= N`. Options considered: adopt & pin `pysigma-backend-openobserve` (rejected); `pySigma 2.4.0` parser + custom OpenObserve backend (chosen); zero-`pySigma` raw PyYAML converter (fallback if `pySigma` wheels or LGPL-2.1 cause CI friction).",
+    "reason": "Time-boxed evaluation against live OpenObserve `v1.1.2` proved `pysigma-backend-openobserve` PyPI `0.1.0` (single pre-release, 2025-07-13, `LGPL-3.0-only`) pins `pysigma<0.12.0` which crashes (`TypeError`) on `and not` under `pyparsing 3.3.3`; both PyPI `0.1.0` and unpublished GitHub `main` lack correlation rules (`NotImplementedError`), hardcode `<TABLE_NAME>` (HTTP 400), emit case-sensitive `LIKE` without `ESCAPE`, break `|cased` (`contains(col, '*val*')`), break regex quotes (HTTP 400), and emit `nvl2(col, true, false)` which crashes OpenObserve `v1.1.2` (HTTP 400 `code 20008`). Building a thin backend on `pySigma 2.4.0` preserves standard SigmaHQ YAML, `ProcessingPipeline` portability, and correlation parsing while guaranteeing valid OpenObserve `v1.1.2` SQL.",
+    "affects": "7, docs/schema.md, lab/versions.yml",
+    "reversible": "`pySigma` wheel/dependency issues on Ubuntu 24.04 CI (fallback to pure-PyYAML converter) or a stable, correlation-capable upstream `pysigma-backend-openobserve` release"
   }
 ];

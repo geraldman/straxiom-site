@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>STRAXIOM — Interactive Capstone Presentation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Source+Sans+3:wght@400;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="present.css">
+</head>
+<body>
+  <header class="top-strip" role="banner">
+    <div class="top-left">
+      <a class="brand-link" href="#slide-1">STRAXIOM</a>
+      <span class="top-divider" aria-hidden="true"></span>
+      <a class="handbook-link" href="../">Handbook</a>
+    </div>
+
+    <nav id="actNav" class="act-nav" aria-label="Presentation chapters"></nav>
+
+    <div class="top-actions" role="toolbar" aria-label="Presentation controls">
+      <button id="overviewBtn" class="chrome-btn" type="button" aria-haspopup="dialog" aria-expanded="false" title="Slide overview (O)">
+        Overview
+      </button>
+      <button id="notesBtn" class="chrome-btn" type="button" aria-controls="notesDrawer" aria-expanded="false" title="Speaker notes and Q&A (N)">
+        Notes
+      </button>
+      <button id="appendixBtn" class="chrome-btn" type="button" aria-pressed="false" title="Backup appendix slides (A)">
+        Appendix
+      </button>
+      <button id="fullscreenBtn" class="chrome-btn" type="button" aria-pressed="false" title="Toggle fullscreen (F)">
+        Fullscreen
+      </button>
+    </div>
+  </header>
+
+  <div class="progress-track" aria-hidden="true">
+    <div id="progressFill" class="progress-fill"></div>
+  </div>
+
+  <div id="appendixBar" class="appendix-bar" role="region" aria-label="Backup appendix navigation" hidden>
+    <div class="appendix-bar-inner">
+      <span class="appendix-tag">Backup Q&amp;A deck</span>
+      <div class="appendix-pills" role="group" aria-label="Appendix slides"></div>
+      <button id="returnMainBtn" class="return-main-btn" type="button">
+        Return to Slide 1
+      </button>
+    </div>
+  </div>
+
+  <main id="stage" class="stage" aria-live="polite" tabindex="-1"></main>
+
+  <nav class="dock" aria-label="Slide pagination">
+    <div class="dock-pill">
+      <button id="prevBtn" class="dock-btn" type="button" aria-label="Previous slide">Previous</button>
+      <span id="counterText" class="dock-counter" aria-live="off">01 / 18</span>
+      <button id="nextBtn" class="dock-btn" type="button" aria-label="Next slide">Next</button>
+    </div>
+  </nav>
+
+  <div id="overviewModal" class="overview-modal" role="dialog" aria-modal="true" aria-labelledby="overviewTitle" aria-hidden="true">
+    <div class="overview-dialog">
+      <div class="overview-head">
+        <div>
+          <h2 id="overviewTitle" class="overview-title">Slide overview</h2>
+          <p class="overview-sub">Jump to any slide in the 18-slide main blueprint or 3 backup Q&amp;A plates. Hotkeys: Left/Right slides, Space steps through interactive buttons, O overview, N notes, A appendix, F fullscreen.</p>
+        </div>
+        <button id="overviewClose" class="chrome-btn" type="button" aria-label="Close slide overview">Close</button>
+      </div>
+      <div id="overviewGrid" class="overview-grid"></div>
+    </div>
+  </div>
+
+  <aside id="notesDrawer" class="notes-drawer" aria-label="Speaker notes and anticipated mentor Q&A" aria-hidden="true">
+    <div class="notes-head">
+      <h2 class="notes-title">Presenter notes</h2>
+      <button id="notesClose" class="chrome-btn" type="button" aria-label="Close presenter notes">Close</button>
+    </div>
+    <div id="notesBody" class="notes-body"></div>
+  </aside>
+
+  <section id="printDeck" class="print-deck" aria-label="Printable slide deck"></section>
+
+  <script src="slides-data.js"></script>
+  <script src="widgets.js"></script>
+  <script src="present.js"></script>
+</body>
+</html>

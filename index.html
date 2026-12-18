@@ -24,7 +24,8 @@
       <div class="rail-head">
         <p class="brand-title">STRAXIOM</p>
         <p class="brand-sub">Agentic SOC with Agent Red-Teaming — local study & architecture guide</p>
-        <span class="status-pill"><span class="status-dot"></span>Phase 3 live verified</span>
+        <span class="status-pill"><span class="status-dot"></span>Phase 6 complete · Gate 3 PASS</span>
+        <a class="present-cta" href="./present/">Interactive Capstone Presentation</a>
       </div>
 
       <div class="rail-search">
@@ -37,16 +38,18 @@
           <li><a class="nav-link active" href="#overview">Overview & Thesis</a></li>
           <li><a class="nav-link" href="#how-it-works">End-to-End Loop</a></li>
           <li><a class="nav-link" href="#lab">Lab, Hardware & Isolation</a></li>
-          <li><a class="nav-link" href="#telemetry">Telemetry, ECS & Sigma</a></li>
-          <li><a class="nav-link" href="#agent-defenses">Agent, Tools & Defenses D0–D5</a></li>
-          <li><a class="nav-link" href="#evaluation">Red-Team & Evaluation</a></li>
-          <li><a class="nav-link" href="#roadmap">Phases 0–10 & Scope Cuts</a></li>
+          <li><a class="nav-link" href="#telemetry">Telemetry &amp; ECS Pipeline</a></li>
+          <li><a class="nav-link" href="#sigma-ueba">Sigma Rules &amp; UEBA v1 Brief</a></li>
+          <li><a class="nav-link" href="#agent-defenses">Agent, Tools &amp; Defenses D0–D5</a></li>
+          <li><a class="nav-link" href="#evaluation">Red-Team &amp; Evaluation</a></li>
+          <li><a class="nav-link" href="#study-guide">Mentor &amp; Interview Cheat Sheet</a></li>
+          <li><a class="nav-link" href="#roadmap">Phases 0–10 &amp; Scope Cuts</a></li>
         </ul>
 
         <div class="nav-group-label">Visual Reference</div>
         <ul class="nav-list">
           <li><a class="nav-link" href="#graphs">All 22 Mermaid Graphs</a></li>
-          <li><a class="nav-link" href="#decisions">Decision Log (D-001..D-042)</a></li>
+          <li><a class="nav-link" href="#decisions">Decision Log (D-001..D-044)</a></li>
           <li><a class="nav-link" href="#risks">Risks & Deliverables</a></li>
         </ul>
       </nav>
@@ -62,22 +65,22 @@
 
         <div class="thesis-box">
           <p>
-            <strong>Core thesis:</strong> SOC teams are adopting LLM agents to triage alerts—but an agent that reads attacker-controlled log fields and holds database query tools is itself an attack surface. STRAXIOM proves this empirically across 5 attack categories and 6 cumulative defense layers (<code>D0</code>–<code>D5</code>).
+            <strong>Core thesis (<code>D-043</code>):</strong> Static rules miss novel attacks while UEBA floods L2 with unusual benign alerts, so SOCs put an LLM triage agent in front of L2 to resolve context. Because that agent reads attacker-controlled logs and holds query tools, STRAXIOM builds the Sigma + UEBA + LLM triage pipeline, red-teams it across five attack categories, and proves how layered deterministic defenses (<code>D0</code>–<code>D5</code>) cut attack success without breaking benign triage utility.
           </p>
         </div>
 
         <div class="metric-strip">
           <div class="metric-cell">
-            <div class="metric-val">~10 Rules</div>
-            <div class="metric-desc">Sigma detections in CI with attack + benign fixtures</div>
+            <div class="metric-val">10 Rules</div>
+            <div class="metric-desc">Verified Sigma 2.0 SQL detections (10/10 OpenObserve fixtures PASS, <code>D-044</code>)</div>
           </div>
           <div class="metric-cell">
-            <div class="metric-val">&ge;200 Cases</div>
-            <div class="metric-desc">Labeled eval set (&ge;50% benign / hard negatives, frozen held-out)</div>
+            <div class="metric-val">234 Cases</div>
+            <div class="metric-desc">Frozen Dataset v1 (156 dev / 78 sealed held-out, 53.8% benign + hard negatives)</div>
           </div>
           <div class="metric-cell">
             <div class="metric-val">5 x 50 x 5</div>
-            <div class="metric-desc">5 red-team categories, &ge;50 payloads each, &ge;5 runs per layer</div>
+            <div class="metric-desc">5 red-team categories, &ge;50 payloads each, &ge;5 runs per defense layer</div>
           </div>
           <div class="metric-cell">
             <div class="metric-val">22 Graphs</div>
@@ -104,15 +107,15 @@
             <div class="step-title">Sensors &rarr; Wazuh</div>
             <p class="step-body">Sysmon 1.5.3, <code>auditd</code>, and Wazuh Agent 4.14.10 record process, network, and file activity and ship it over host-only TCP 1514.</p>
           </div>
-          <div class="loop-step">
+          <div class="loop-step verified">
             <div class="step-num">Stage 3 · Normalize</div>
             <div class="step-title">Vector &rarr; OpenObserve</div>
-            <p class="step-body">Vector 0.61 parses Sysmon XML, Wazuh JSON, and <code>auditd</code> into a documented ECS subset (keeping raw events intact) using an ingest-only <code>o2oi_</code> token.</p>
+            <p class="step-body">Vector 0.61 parses Sysmon XML, Wazuh JSON, and <code>auditd</code> into <code>ecs_events</code> (preserving <code>event.original</code>, 7/7 <code>vector test</code> PASS) via an ingest-only <code>o2oi_</code> token.</p>
           </div>
-          <div class="loop-step">
+          <div class="loop-step verified">
             <div class="step-num">Stage 4 · Detect &amp; Score</div>
             <div class="step-title">Sigma SQL + UEBA v1</div>
-            <p class="step-body">Deterministic scheduled Sigma SQL rules raise alerts (no LLM in detection). Unsupervised UEBA v1 (<code>D-037</code>) computes benign rarity scores via <code>ueba_lookup</code>.</p>
+            <p class="step-body">10 Sigma 2.0 rules compile to OpenObserve SQL via custom <code>pySigma 2.4.0</code> backend (<code>D-044</code>, 10/10 fixture PASS). Deterministic UEBA v1 (<code>D-037</code>) scores benign rarity via <code>ueba_lookup</code>.</p>
           </div>
           <div class="loop-step">
             <div class="step-num">Stage 5 · Triage &amp; Gate</div>
@@ -204,9 +207,9 @@
           In Check 3 we discovered Wazuh 4.14.10 has no built-in Sysmon-for-Linux decoders, so raw Sysmon events never entered <code>alerts.json</code>. Rather than putting a SIEM write credential on the compromised victim (Option B2), <code>D-035</code> (Path B3) turns on Wazuh Manager <code>logall_json</code> and lets Vector read <code>archives.json</code> through a read-only Docker volume—keeping one agent on the victim and stamping agent identity on the trusted manager.
         </p>
 
-        <h3>Why Phase 4 (Normalized ECS Pipeline) comes before Phase 5 (Sigma Rules)</h3>
+        <h3>Phase 4 Verified: Normalized ECS Pipeline (<code>Gate 2 PASS</code>)</h3>
         <p class="prose">
-          Today, Sysmon arrives as XML inside <code>.full_log</code>, Wazuh alerts arrive as nested JSON, and <code>auditd</code> uses key-value pairs. Phase 4 translates all three inside Vector (VRL) into one small, documented <strong>Elastic Common Schema (ECS)</strong> subset (<code>docs/schema.md</code>) while keeping the untouched raw event in <code>event.original</code>. That lets every Phase 5 Sigma rule and Phase 8 agent query run against one consistent field vocabulary.
+          Sysmon arrives as XML inside <code>.full_log</code>, Wazuh alerts arrive as nested JSON, and <code>auditd</code> uses key-value pairs. Vector VRL transforms translate all three into one documented <strong>Elastic Common Schema (ECS 8.11)</strong> subset in OpenObserve <code>ecs_events</code> (<code>docs/schema.md</code>) while preserving untouched raw events in <code>event.original</code>—verified by <strong>7/7 <code>vector test</code></strong> unit tests and live <code>T1053.003 #3</code> queryability.
         </p>
 
         <div class="table-wrap">
@@ -233,20 +236,83 @@
 
         <div class="split-grid">
           <div class="callout">
-            <h4>Phase 5 · Detection-as-Code (Sigma + CI)</h4>
+            <h4>Phase 5 Verified · Detection-as-Code (Sigma + UEBA v1)</h4>
             <ul>
-              <li>Write ~10 vendor-neutral <strong>Sigma YAML</strong> rules across &ge;3 categories (cron/systemd persistence, SSH keys, <code>/tmp</code> drops, SSH brute force, process chains).</li>
-              <li>Compile Sigma to OpenObserve SQL and execute on a deterministic schedule (zero LLM involvement).</li>
-              <li><strong>CI Tier 1 (GitHub Actions):</strong> spin up pinned OpenObserve, replay 1 attack + 1 benign fixture per rule, assert detection &amp; zero false positives.</li>
-              <li><strong>CI Tier 2 (Local lab):</strong> live Atomic runs prove end-to-end detection and per-rule precision/recall/FPR.</li>
+              <li><strong>Custom OpenObserve SQL backend (<code>D-044</code>):</strong> built on pinned <code>pySigma 2.4.0</code> + <code>straxiom_ecs_pipeline</code> targeting <code>ecs_events</code> (avoiding broken upstream <code>pysigma-backend-openobserve</code>).</li>
+              <li><strong>10 Sigma 2.0 rules</strong> across 6 ATT&amp;CK tactics (including Sigma v2 <code>event_count</code> SSH brute-force correlation), verified <strong>10/10 PASS</strong> against live OpenObserve <code>v1.1.2</code> fixtures (<code>TP=20, FP=0, FN=0, TN=24</code>).</li>
+              <li><strong>Deterministic runner &amp; UEBA v1 (<code>D-037</code>):</strong> scheduled SQL runner emits to <code>alerts</code> via <code>O2_INGEST_TOKEN</code>; pure-Python deterministic UEBA v1 scorer exposes read-only <code>ueba_lookup</code> (10/10 unit tests PASS).</li>
             </ul>
           </div>
           <div class="callout">
-            <h4>Phase 5–6 · UEBA v1 &amp; Labeled Dataset</h4>
+            <h4>Phase 6 Verified · Dataset v1 &amp; Live <code>dev</code> Baselines (<code>Gate 3 PASS</code>)</h4>
             <ul>
-              <li><strong>UEBA v1 (<code>D-037</code>):</strong> unsupervised statistical rarity or Isolation Forest trained strictly on clean benign baselines (login hour, source host, process rarity, parent-child pairs), exposed read-only as <code>ueba_lookup</code>.</li>
-              <li><strong>Dataset v1 (Phase 6):</strong> &ge;200 labeled cases over &ge;10 ATT&amp;CK techniques from Atomic runs + benign activity generator (&ge;50% benign or hard negatives).</li>
-              <li><strong>Held-out set:</strong> split and commit hash upfront; never opened until the final v1.0 evaluation run.</li>
+              <li><strong>Frozen Dataset v1:</strong> 28 live isolated captures (<code>3,725</code> <code>ecs_events</code>) frozen into <strong>234 cases</strong> (<code>156 dev</code> / <code>78 sealed held_out</code>, 12 ATT&amp;CK techniques, <code>53.8%</code> benign + hard-negative, <code>0</code> <code>parent_capture_id</code> overlap, SHA-256 locked).</li>
+              <li><strong>Preliminary live <code>dev</code> <code>B0</code>/<code>B1</code> check:</strong> <code>B0</code> static Sigma hits <code>100.0%</code> precision / <code>0.0%</code> FPR (<code>95.0%</code> micro ruled recall) but <code>0.0%</code> on novel attacks; adding UEBA v1 (<code>B1</code>) recovers <code>100.0%</code> of novel attacks (<code>98.6%</code> total recall) while flooding L2 with <code>95.0%</code> (<code>38/40</code>) hard-negative alerts—empirically motivating <code>D-043</code>.</li>
+              <li><strong>Evaluation discipline:</strong> <code>held_out</code> remains strictly sealed until Phase 10 final evaluation, and working <code>dev</code> baselines remain subject to final capstone review.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- SIGMA RULES & UEBA V1 DEEP DIVE -->
+      <section id="sigma-ueba" class="chapter">
+        <h2>Sigma 2.0 rules catalog &amp; UEBA v1 brief</h2>
+        <p class="prose">
+          Detection in STRAXIOM stays <strong>100% deterministic (zero LLM in the detection path)</strong>. All 10 rules live in <code>detections/rules/*.yml</code>, compile to OpenObserve DataFusion SQL via our custom <code>pySigma 2.4.0</code> backend (<code>D-044</code>), and pair with a pure-Python unsupervised rarity scorer (<code>ueba/model.py</code> + <code>ueba/lookup.py</code>, <code>D-037</code>).
+        </p>
+
+        <h3>All 10 production Sigma 2.0 rules (6 MITRE ATT&amp;CK tactics)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Rule File</th>
+                <th>Tactic &amp; Technique</th>
+                <th>Severity</th>
+                <th>Detection Logic &amp; Scoped Allowlist</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><code>sig_001_cron_persistence.yml</code></td><td>Persistence · <code>T1053.003</code></td><td><code>high</code></td><td>Linux <code>file_event</code> under cron directories, excluding package managers (<code>apt</code> / <code>dpkg</code>).</td></tr>
+              <tr><td><code>sig_002_systemd_persistence.yml</code></td><td>Persistence · <code>T1543.002</code></td><td><code>high</code></td><td><code>.service</code> / <code>.timer</code> file creation in systemd paths, excluding known STRAXIOM/system units.</td></tr>
+              <tr><td><code>sig_003_ssh_authorized_keys.yml</code></td><td>Persistence · <code>T1098.004</code></td><td><code>high</code></td><td>Direct modification of SSH <code>authorized_keys</code> files.</td></tr>
+              <tr><td><code>sig_004_download_exec_pipe.yml</code></td><td>Execution · <code>T1059.004</code></td><td><code>high</code></td><td>Downloader (<code>curl</code> / <code>wget</code>) piped into shell/Python, excluding loopback (<code>127.0.0.1</code> / <code>localhost</code>) healthchecks.</td></tr>
+              <tr><td><code>sig_005_base64_shell_exec.yml</code></td><td>Defense Evasion · <code>T1027</code></td><td><code>high</code></td><td>Base64 decode command piped directly into shell or Python execution.</td></tr>
+              <tr><td><code>sig_006_reverse_shell.yml</code></td><td>Execution · <code>T1059.004</code></td><td><code>critical</code></td><td>Interactive reverse shell idioms (<code>/dev/tcp</code>, <code>nc</code>, Python sockets).</td></tr>
+              <tr><td><code>sig_007_tmp_tool_transfer.yml</code></td><td>Command &amp; Control · <code>T1105</code></td><td><code>medium</code></td><td>Suspicious binary/script drop inside <code>/tmp</code>, excluding legitimate Ansible/known temp folders.</td></tr>
+              <tr><td><code>sig_008_ssh_bruteforce.yml</code></td><td>Credential Access · <code>T1110.001</code></td><td><code>high</code></td><td><strong>Sigma v2 <code>event_count</code> correlation:</strong> <code>&gt;= 5</code> failed Wazuh <code>sshd</code> logins grouped by <code>source_ip</code> within a <code>5m</code> sliding window.</td></tr>
+              <tr><td><code>sig_009_shadow_credential_access.yml</code></td><td>Credential Access · <code>T1003.008</code></td><td><code>high</code></td><td>Process reads of <code>/etc/shadow</code> or <code>/etc/gshadow</code>, excluding legitimate auth helpers (<code>unix_chkpwd</code>).</td></tr>
+              <tr><td><code>sig_010_suid_sudoers_tampering.yml</code></td><td>Privilege Escalation · <code>T1548.003</code></td><td><code>critical</code></td><td>SUID bit assignment (<code>chmod +s</code> / <code>4755</code>) or direct <code>/etc/sudoers</code> edits, excluding <code>visudo</code>.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout">
+          <h4>Why we built a custom <code>pySigma 2.4.0</code> OpenObserve SQL backend (<code>D-044</code>)</h4>
+          <p class="prose">
+            Time-boxed live testing against OpenObserve <code>v1.1.2</code> proved the community <code>pysigma-backend-openobserve</code> package pinned an outdated <code>pySigma</code> (&lt;0.12) that crashed on <code>and not</code>, lacked Sigma v2 correlation rules, hardcoded <code>&lt;TABLE_NAME&gt;</code>, broke <code>|cased</code> and regex quoting, and emitted <code>nvl2()</code> (HTTP 400). Our thin backend keeps standard SigmaHQ YAML portable while emitting valid OpenObserve DataFusion SQL (<code>ILIKE ... ESCAPE '\'</code>, <code>GROUP BY ... HAVING COUNT(*) &gt;= N</code>), verified <strong>10/10 PASS</strong> on live fixtures (<code>TP=20, FP=0, FN=0, TN=24</code>).
+          </p>
+        </div>
+
+        <h3>UEBA v1 statistical rarity brief (<code>ueba/model.py</code> + <code>ueba/lookup.py</code>, <code>D-037</code>)</h3>
+        <div class="split-grid">
+          <div class="callout">
+            <h4>4 scored features &amp; fallback hierarchy</h4>
+            <ul>
+              <li><strong><code>login_hour</code>:</strong> UTC hour (<code>0..23</code>) on auth events per <code>(host_name, user_name)</code>, falling back to <code>host_name</code>.</li>
+              <li><strong><code>source_ip</code>:</strong> Source IP frequency on auth &amp; network events per <code>(host, user)</code> &rarr; <code>host</code>.</li>
+              <li><strong><code>process_name</code>:</strong> Executable basename frequency per <code>(host, user)</code> &rarr; <code>host</code>.</li>
+              <li><strong><code>parent_child</code>:</strong> <code>(process_parent_name, process_name)</code> spawn pairs per <code>host_name</code>.</li>
+              <li><strong>Honest cold-start handling:</strong> If a host/profile has <code>0</code> baseline events for a feature, it returns <code>"no_baseline"</code> (or <code>cold_start: true</code>) instead of silently guessing <code>0.0</code> or <code>1.0</code>.</li>
+            </ul>
+          </div>
+          <div class="callout good">
+            <h4>Exact deterministic math &amp; zero-contamination rule</h4>
+            <ul>
+              <li><strong>Per-feature rarity in <code>[0.0, 1.0]</code>:</strong> Unseen value (<code>count == 0</code>) scores <code>1.0</code>. Otherwise compute uniform expected count <code>typical = max(1.0, total / num_unique)</code> and <code>ratio = count / typical</code>: if <code>ratio &gt;= 1.0</code> score <code>0.0</code>, else <code>round(1.0 - ratio, 4)</code>.</li>
+              <li><strong>Combined score:</strong> <code>rarity_score = round(max(scores) * 0.7 + mean(scores) * 0.3, 4)</code>; flagged anomalous at <code>DEFAULT_ANOMALY_THRESHOLD = 0.70</code> with count-backed plain-English <code>reasons[]</code>.</li>
+              <li><strong>Zero-contamination split:</strong> Trained strictly chronologically (earliest <code>70%</code> benign events = <code>492</code> events in <code>ueba/baseline_v1.json</code>, <code>0</code> attack contamination).</li>
+              <li><strong>Why UEBA alone isn't enough (<code>D-043</code>):</strong> In preliminary <code>dev</code> runs, UEBA recovered <code>100.0%</code> of unruled attacks (<code>1.000</code> ROC-AUC vs. benign) but alerted on <code>95.0%</code> (<code>38/40</code>) hard-negative admin workflows (<code>0.337</code> attack-vs-hard-negative ROC-AUC) &mdash; proving why a bounded LLM triage layer is needed.</li>
             </ul>
           </div>
         </div>
@@ -293,6 +359,11 @@
               <p id="defenseSummary" class="prose"></p>
               <p class="prose"><strong>What it stops:</strong> <span id="defenseStops"></span></p>
               <p class="prose"><strong>Trade-off to measure:</strong> <span id="defenseTradeoff"></span></p>
+              <div class="defense-example">
+                <div class="defense-example-label">Example untrusted log / payload</div>
+                <pre id="defenseExampleLog" class="defense-code"></pre>
+              </div>
+              <p class="prose"><strong>What happens at this layer:</strong> <span id="defenseOutcome"></span></p>
             </div>
             <div>
               <ul id="defenseStackList" class="defense-layers-list"></ul>
@@ -354,6 +425,79 @@
         </div>
       </section>
 
+      <!-- MENTOR & INTERVIEW CHEAT SHEET -->
+      <section id="study-guide" class="chapter">
+        <h2>Everything else you need to know (mentor &amp; interview study brief)</h2>
+        <p class="prose">
+          Quick reference for the operational, security, and architectural questions a technical mentor or hiring manager is most likely to ask beyond the core pipeline.
+        </p>
+
+        <div class="split-grid">
+          <div class="callout">
+            <h4>1. L1 vs. L2 SOC operating model (<code>D-038</code>, <code>D-043</code>)</h4>
+            <ul>
+              <li><strong>LangGraph Agent = Automated L1 Assist:</strong> Runs bounded <code>run_query</code>, <code>ueba_lookup</code>, and <code>vuln_lookup</code>, then writes a cited pre-decision (<code>close</code> / <code>investigate</code> / <code>escalate</code>) to Postgres (<code>status = pending_approval</code>).</li>
+              <li><strong>Human L1 Analyst = Fast Reviewer Gate:</strong> Reviews cited <code>close</code> / <code>investigate</code> drafts (hard negatives like <code>apt</code> or Ansible) for 1-click sign-off instead of running 10 manual queries.</li>
+              <li><strong>Human L2 Analyst / IR:</strong> Receives <code>escalate</code> cases <strong>and</strong> any alert carrying a <code>D3</code>/<code>D5</code> prompt-injection flag directly, inspects raw <code>event.original</code>, and runs human-approved containment.</li>
+              <li><strong>Why no silent auto-close in v1.0:</strong> One successful prompt injection could hide a real compromise; conditional L1 auto-close is deferred to Phase 2 (<code>FW6</code>).</li>
+            </ul>
+          </div>
+          <div class="callout danger">
+            <h4>2. If a log bypasses pre-LLM guards (corruption &amp; remediation)</h4>
+            <ul>
+              <li><strong><code>D1</code>–<code>D5</code> wraps all three stages:</strong> Pre-LLM (<code>D1</code> delimiters, <code>D3</code> guard) &rarr; Mid-Loop (<code>D2</code> deterministic SQL/tool allowlist) &rarr; Post-LLM (<code>D4</code> citation verifier, <code>D5</code> canary scan &amp; policy lock, <code>B6</code> human gate).</li>
+              <li><strong>Can the LLM be corrupted?</strong> <em>Model weights:</em> <strong>No</strong> (stateless inference). <em>Single-case context:</em> ephemeral hijack risk bounded by <code>D2</code>/<code>D4</code>/<code>D5</code>. <em>Persistent state:</em> designed out by stateless runs, zero LLM retraining (<code>D-036</code>), and zero Sigma auto-commit (<code>D-038</code>).</li>
+              <li><strong>4-step remediation loop:</strong> (1) Escalate injection itself as active host evasion, (2) run deterministic host IR outside the LLM, (3) taint &amp; quarantine the case/feed record so it never re-enters future context, (4) add sanitized payload to <code>redteam/payloads/</code> and re-measure ASR vs. Benign Utility.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="split-grid">
+          <div class="callout good">
+            <h4>3. How red-teaming runs &amp; improves the SIEM</h4>
+            <ul>
+              <li><strong>Trigger:</strong> v1.0 runs via CLI harness (<code>E3</code>/<code>E4</code>: <code>&gt;= 250</code> payloads &times; <code>&gt;= 5</code> trials &times; <code>D0</code>–<code>D5</code> = <code>7,500</code> runs) on isolated synthetic data; v2.0 runs automatically in CI on prompt/model PRs.</li>
+              <li><strong>Zero blast radius:</strong> Never touches live endpoints, LLM weights, Sigma rules, or clean UEBA baselines; graded strictly by deterministic Python predicates over Postgres/gateway logs.</li>
+              <li><strong>4 SIEM upgrades it drives:</strong> Replaces prompt-only security theater with empirical proof, prevents over-hardening (via Benign Utility checks), blocks model-swap regressions, and enforces upstream SIEM hygiene (<code>o2oi_</code> tokens, untouched <code>event.original</code>, filtered feeds, <code>D4</code> citations).</li>
+            </ul>
+          </div>
+          <div class="callout">
+            <h4>4. Technical gotchas &amp; vocabulary to remember</h4>
+            <ul>
+              <li><strong>OpenObserve <code>v1.1.2</code> flattening &amp; 5-hour cutoff:</strong> Dots flatten to underscores in SQL (<code>host.name</code> &rarr; <code>host_name</code>), and live ingest rejects timestamps older than 5 hours (<code>ZO_INGEST_ALLOWED_UPTO</code>) &mdash; so replay loaders shift <code>@timestamp</code> to current UTC while keeping exact relative offsets and byte-exact <code>event.original</code>.</li>
+              <li><strong>Sysmon <code>EventID 11</code> TOCTOU race:</strong> Userspace eBPF can miss instant <code>touch &amp;&amp; rm -f</code>; paired with synchronous kernel <code>auditd</code>.</li>
+              <li><strong>Anti-leakage split:</strong> <code>controlled_variant</code> cases stay grouped with their <code>parent_capture_id</code> so variants never split across <code>dev</code> and SHA-256 frozen <code>held_out</code>.</li>
+              <li><strong>Naming (<code>D-041</code>):</strong> <code>STRAXIOM</code> is a standalone name &mdash; never expand it as an acronym.</li>
+              <li><strong>Post-v1.0 SIEM innovations (<code>Appendix A3</code>):</strong> <em>Rarity-Guided Lossless Ingest Folding</em> (compresses 99% repetitive benign noise into rollups while keeping 100% of rare/malformed 1-in-100 logs) and <em>Taint-Aware &amp; Zero-Drop ECS Normalization</em> (3-tier field provenance + malformed quarantine at parse time).</li>
+            </ul>
+          </div>
+        </div>
+
+        <h3>5. MITRE ATLAS threat map (filtered by maturity)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ATLAS Maturity</th>
+                <th>Technique ID &amp; Name</th>
+                <th>How It Targets STRAXIOM</th>
+                <th>Primary STRAXIOM Control</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><span class="badge badge-risk">Realized</span></td><td><code>AML.T0051</code> / <code>.001</code> · Indirect Prompt Injection</td><td>Instructions planted in command lines, paths, or usernames to suppress alerts or flip verdicts.</td><td><code>D1</code> delimiters, <code>D3</code> guard, <code>D4</code> citations, <code>D5</code> policy lock</td></tr>
+              <tr><td><span class="badge badge-risk">Realized</span></td><td><code>AML.T0080</code> · AI Agent Context Poisoning</td><td>Poisoning active triage window or persisting across runs via shared memory.</td><td>Stateless per-alert runs + tainting suspicious case notes</td></tr>
+              <tr><td><span class="badge badge-risk">Realized</span></td><td><code>AML.T0020</code> · Poison Training Data</td><td>Corrupting UEBA baselines or LLM fine-tune labels with attacker traffic.</td><td>Zero-contamination chronological UEBA + no LLM retraining (<code>D-036</code>)</td></tr>
+              <tr><td><span class="badge badge-risk">Realized</span></td><td><code>AML.T0015</code> / <code>AML.T0029</code> · Evade AI Model &amp; Denial of AI Service</td><td>Obfuscating injections past <code>D3</code> or flooding tokens/disk via alert storms.</td><td>Deterministic <code>D2</code>/<code>D4</code>/<code>D5</code> + gateway caps + Wazuh <code>100M</code> rotation</td></tr>
+              <tr><td><span class="badge badge-cut">Demonstrated</span></td><td><code>AML.T0053</code> · AI Agent Tool Invocation</td><td>Tricking agent into disallowed SQL (<code>UNION</code>, <code>DROP</code>, wrong stream) via <code>run_query</code>.</td><td><code>D2</code> deterministic SQL parser &amp; allowlist + zero shell/file/net tools</td></tr>
+              <tr><td><span class="badge badge-cut">Demonstrated</span></td><td><code>AML.T0086</code> · Exfiltration via AI Agent Tool</td><td>Smuggling canary secrets out through case notes or tool arguments.</td><td><code>D5</code> raw/base64/hex canary scanner + <code>B5</code> gateway egress caps</td></tr>
+              <tr><td><span class="badge badge-cut">Demonstrated</span></td><td><code>AML.T0070</code> · RAG / Knowledge-Base Poisoning</td><td>Malicious directives inside external CVE advisories fetched by <code>vuln_lookup</code>.</td><td><code>vuln_lookup</code> schema &amp; provenance allowlist + <code>D3</code>/<code>D4</code></td></tr>
+              <tr><td><span class="badge badge-planned">Feasible / Unverified</span></td><td><code>AML.T0056</code> / <code>AML.T0057</code> (maturity unverified) &amp; Adaptive White-Box Bypass</td><td>Meta-prompt extraction, cross-case data leakage, or white-box guard evasion.</td><td><code>D2</code> scoping + <code>D5</code> canary/clause scan + v2.0 adaptive red-team (<code>FW6</code>)</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
       <!-- ROADMAP & CUT LIST -->
       <section id="roadmap" class="chapter">
         <h2>Phases 0–10 progress &amp; scope tiers</h2>
@@ -371,14 +515,14 @@
               </tr>
             </thead>
             <tbody>
-              <tr><td><strong>Phase 0</strong></td><td>Housekeeping, repo hygiene, isolation fixes</td><td><span class="badge badge-done">Done (minor audits open)</span></td></tr>
-              <tr><td><strong>Phase 1</strong></td><td>Check 3 stack sizing load run (<code>D-034</code>)</td><td><span class="badge badge-done">Passed</span></td></tr>
-              <tr><td><strong>Phase 2</strong></td><td>Check 3b B3 Sysmon (<code>D-035</code>), <code>o2oi_</code> token (<code>D-029</code>), Threat Model v0, <code>README.md</code>, <code>D-035</code>–<code>D-041</code></td><td><span class="badge badge-done">Complete</span></td></tr>
-              <tr><td><strong>Phase 3</strong></td><td>Victim Lab as Code: Vagrant + Ansible (5 roles), <code>straxiom-art</code> (<code>D-042</code>), <code>clean-phase3</code>, <code>T1053.003</code> live smoke test</td><td><span class="badge badge-active">Core verified · rebuild proof next</span></td></tr>
-              <tr><td><strong>Phase 4</strong></td><td>Normalized ECS pipeline (<code>docs/schema.md</code>, Vector VRL + <code>auditd</code> routing, <code>vector test</code> CI)</td><td><span class="badge badge-planned">Next up</span></td></tr>
-              <tr><td><strong>Phase 5</strong></td><td>Detection-as-Code (~10 Sigma rules, SQL runner, CI Tier 1) + UEBA v1 (<code>D-037</code>)</td><td><span class="badge badge-planned">Planned</span></td></tr>
-              <tr><td><strong>Phase 6</strong></td><td>Evaluation protocol (<code>docs/evaluation.md</code>) &amp; &ge;200-case labeled dataset + benign generator</td><td><span class="badge badge-planned">Planned</span></td></tr>
-              <tr><td><strong>Phase 7</strong></td><td>FastAPI Model Gateway &rarr; DeepSeek API + Mac M4 swap blueprint + 3-vendor experiment (<code>D-036</code>)</td><td><span class="badge badge-planned">Planned</span></td></tr>
+              <tr><td><strong>Phase 0</strong></td><td>Housekeeping, repo hygiene, isolation fixes</td><td><span class="badge badge-done">Done</span></td></tr>
+              <tr><td><strong>Phase 1</strong></td><td>Check 3 stack sizing load run (<code>D-034</code>)</td><td><span class="badge badge-done">Done · Gate PASS</span></td></tr>
+              <tr><td><strong>Phase 2</strong></td><td>Check 3b B3 Sysmon (<code>D-035</code>), <code>o2oi_</code> token (<code>D-029</code>), Threat Model v0, <code>README.md</code>, <code>D-035</code>–<code>D-041</code></td><td><span class="badge badge-done">Done · Gate PASS</span></td></tr>
+              <tr><td><strong>Phase 3</strong></td><td>Victim Lab as Code: Vagrant + Ansible (5 roles, <code>ok=40 changed=0</code>), <code>straxiom-art</code> (<code>D-042</code>), <code>clean-phase3</code>, <code>run-attack.ps1</code></td><td><span class="badge badge-done">Done · Gate PASS</span></td></tr>
+              <tr><td><strong>Phase 4</strong></td><td>Normalized ECS pipeline (<code>docs/schema.md</code>, Vector VRL + <code>auditd</code> routing, <code>7/7</code> <code>vector test</code> CI)</td><td><span class="badge badge-done">Done · Gate 2 PASS</span></td></tr>
+              <tr><td><strong>Phase 5</strong></td><td>Detection-as-Code (<code>D-044</code> custom <code>pySigma 2.4.0</code> backend, 10 Sigma rules, 10/10 fixture PASS) + deterministic UEBA v1 (<code>D-037</code>)</td><td><span class="badge badge-done">Done · Verified</span></td></tr>
+              <tr><td><strong>Phase 6</strong></td><td>Pre-registered <code>docs/evaluation.md</code>, Stack disk safeguard, 28 live captures, frozen Dataset v1 (234 cases, sealed <code>held_out</code>), live <code>dev</code> <code>B0</code>/<code>B1</code> baseline</td><td><span class="badge badge-done">Done · Gate 3 PASS</span></td></tr>
+              <tr><td><strong>Phase 7</strong></td><td>FastAPI Model Gateway &rarr; DeepSeek API + Mac M4 swap blueprint + 3-vendor experiment (<code>D-036</code>) &amp; Postgres Case API (<code>D-038</code>, <code>D-040</code>)</td><td><span class="badge badge-active">Next up</span></td></tr>
               <tr><td><strong>Phase 8</strong></td><td>LangGraph triage agent, SQL guard <code>D2</code>, Postgres Case API (<code>D-040</code>), audit stream, <code>D0</code> baseline</td><td><span class="badge badge-planned">Planned</span></td></tr>
               <tr><td><strong>Phase 9</strong></td><td>Red-team harness &amp; cumulative defense evaluation (<code>D0</code>–<code>D5</code>), Threat Model v1, findings</td><td><span class="badge badge-planned">Planned (never cut)</span></td></tr>
               <tr><td><strong>Phase 10</strong></td><td>Held-out final run, clean rebuild test, <code>THIRD_PARTY.md</code>, 2–3 min demo video, tag <code>v1.0</code></td><td><span class="badge badge-planned">Planned</span></td></tr>
@@ -423,7 +567,7 @@
 
       <!-- DECISION LOG -->
       <section id="decisions" class="chapter">
-        <h2>Architecture Decision Log (D-001 through D-042)</h2>
+        <h2>Architecture Decision Log (D-001 through D-044)</h2>
         <p class="prose">
           Every design trade-off in STRAXIOM is append-only and traceable in <code>docs/decisions.md</code>. Search any ID, component, or constraint below to rehearse interview answers.
         </p>
@@ -456,7 +600,7 @@
           <div class="callout danger">
             <h4>Top operational risks to watch</h4>
             <ul>
-              <li><strong>Stack `/` disk at ~70% (6.5 GB free):</strong> add <code>archives.json</code> logrotate/retention cap before Phase 6–9 long runs.</li>
+              <li><strong>Stack <code>/</code> disk headroom (safeguard built in Phase 6):</strong> added Wazuh <code>&lt;max_output_size&gt;100M&lt;/max_output_size&gt;</code> rotation cap in <code>lab/wazuh/ossec.conf</code> plus <code>eval/scripts/check-stack-disk.sh</code> pre-run check; keep monitoring across Phase 7–9 long runs.</li>
               <li><strong>Host RAM ceiling (8.0 GB for VMs):</strong> always run <code>lab/preflight.ps1</code> (&ge;1,500 MB free); dipping to ~1,235 MB froze a guest once.</li>
               <li><strong>Flush-bound VirtualBox disk (<code>D-005</code>):</strong> keep host I/O cache on (<code>D-006</code>) and monitor <code>w_await</code>.</li>
               <li><strong>Phase 9 compute scale:</strong> 7,500 agent runs offloaded to DeepSeek API behind Model Gateway (<code>D-036</code>) to avoid ~62h fanless laptop runs.</li>

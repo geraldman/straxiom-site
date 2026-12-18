@@ -181,6 +181,34 @@ code {
   background: var(--accent-pass);
 }
 
+.present-cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 8px 11px;
+  border: 1px solid var(--accent-signal);
+  border-radius: var(--radius-sm);
+  background: var(--accent-signal);
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.present-cta:hover {
+  background: #0a4b82;
+  border-color: #0a4b82;
+  text-decoration: none;
+}
+
+.present-cta::after {
+  content: "\2192";
+  font-family: var(--font-mono);
+}
+
 .rail-search input {
   width: 100%;
   padding: 8px 10px;
@@ -537,6 +565,33 @@ tr:last-child td {
   margin: 0 0 8px;
   font-family: var(--font-display);
   font-size: 1.15rem;
+}
+
+.defense-example {
+  margin: 12px 0;
+  padding: 10px 12px;
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-line);
+  border-left: 3px solid var(--accent-alert);
+  border-radius: var(--radius-sm);
+}
+
+.defense-example-label {
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--accent-alert);
+  margin-bottom: 6px;
+}
+
+.defense-code {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--ink-primary);
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 
 .defense-layers-list {
